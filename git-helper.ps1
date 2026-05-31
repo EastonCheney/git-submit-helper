@@ -322,6 +322,34 @@ function Delete-Branch {
     }
 }
 
+function Switch-Branch {
+    Write-Title "切换分支"
+    if (-not (Test-GitRepository)) { return }
+
+    git branch --all
+    Write-Host ""
+
+    if (Test-HasChanges) {
+        Write-Host "当前项目有未提交改动。切换分支可能失败，或影响你的工作区。" -ForegroundColor Yellow
+        $confirm = Read-Host "仍然继续切换？输入 y 确认"
+        if ($confirm -ne "y" -and $confirm -ne "Y") {
+            Write-Host "已取消切换分支。" -ForegroundColor Yellow
+            return
+        }
+    }
+
+    $branch = Read-Host "请输入要切换到的分支名"
+    if ([string]::IsNullOrWhiteSpace($branch)) {
+        Write-Host "分支名不能为空。" -ForegroundColor Yellow
+        return
+    }
+
+    git switch $branch
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "切换分支失败。请确认分支名是否存在。" -ForegroundColor Red
+    }
+}
+
 function Show-Menu {
     Clear-Host
     Write-Host "Git 提交助手" -ForegroundColor Cyan
@@ -335,10 +363,11 @@ function Show-Menu {
     Write-Host "6. 提交并推送"
     Write-Host "7. 创建新分支"
     Write-Host "8. 查看分支"
-    Write-Host "9. 删除分支"
-    Write-Host "10. 查看当前项目状态"
-    Write-Host "11. 查看最近提交记录"
-    Write-Host "12. 退出"
+    Write-Host "9. 切换分支"
+    Write-Host "10. 删除分支"
+    Write-Host "11. 查看当前项目状态"
+    Write-Host "12. 查看最近提交记录"
+    Write-Host "13. 退出"
     Write-Host ""
 }
 
@@ -355,10 +384,11 @@ do {
         "6" { Invoke-Commit -PushAfterCommit; Pause-Back }
         "7" { New-BranchAndPush; Pause-Back }
         "8" { Show-Branches; Pause-Back }
-        "9" { Delete-Branch; Pause-Back }
-        "10" { Show-Status; Pause-Back }
-        "11" { Show-Log; Pause-Back }
-        "12" { break }
+        "9" { Switch-Branch; Pause-Back }
+        "10" { Delete-Branch; Pause-Back }
+        "11" { Show-Status; Pause-Back }
+        "12" { Show-Log; Pause-Back }
+        "13" { break }
         default { Write-Host "无效选项。" -ForegroundColor Yellow; Pause-Back }
     }
 } while (-not $Once)
